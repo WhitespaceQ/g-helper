@@ -24,3 +24,4 @@ jobs:
       with:
         name: GHelper
         path: app/bin/x64/Release/net10.0-windows/win-x64/publish/GHelper.exe
+        retention-days: 7
