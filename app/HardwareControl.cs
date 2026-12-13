@@ -903,8 +903,11 @@ public static class HardwareControl
 
         if (readFans)
         {
-            cpuFanRPM = Program.acpi.GetFan(AsusFan.CPU) * 100;
-            gpuFanRPM = Program.acpi.GetFan(AsusFan.GPU) * 100;
+            cpuFanRPM = Program.acpi.GetFan(AsusFan.CPU);
+            if (cpuFanRPM <= 120) cpuFanRPM *= 100;
+
+            gpuFanRPM = Program.acpi.GetFan(AsusFan.GPU);
+            if (gpuFanRPM <= 120) gpuFanRPM *= 100;
         }
         else
         {

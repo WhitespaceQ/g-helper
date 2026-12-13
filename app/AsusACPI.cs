@@ -124,7 +124,7 @@ public class AsusACPI
 
     public const int PPT_GPUC0 = 0x001200C0;  // NVIDIA GPU Boost
     public const int PPT_APUC1 = 0x001200C1;  // fPPT (fast boost limit)
-    public const int PPT_GPUC2 = 0x001200C2;  // NVIDIA GPU Temp Target (75.. 87 C) 
+    public const int PPT_GPUC2 = 0x001200C2;  // NVIDIA GPU Temp Target (75.. 87 C)
 
     public const uint CORES_CPU = 0x001200D2; // Intel E-core and P-core configuration in a format 0x0[E]0[P]
     public const uint CORES_MAX = 0x001200D3; // Maximum Intel E-core and P-core availability
@@ -216,6 +216,8 @@ public class AsusACPI
 
     public static uint GPUEco => AppConfig.IsVivoZenPro() ? GPUEcoVivo : GPUEcoROG;
     public static uint GPUMux => AppConfig.IsVivoZenPro() ? GPUMuxVivo : GPUMuxROG;
+
+    private readonly AsusFanControlClient _fanControl = new();
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
     private static extern IntPtr CreateFile(
@@ -404,6 +406,7 @@ public class AsusACPI
 
     public void Close()
     {
+        _fanControl.Dispose();
         CloseHandle(handle);
     }
 
@@ -490,6 +493,11 @@ public class AsusACPI
 
     public int DeviceGet(uint DeviceID)
     {
+        if (DeviceID is CPU_Fan or GPU_Fan or Mid_Fan)
+            {
+                return _fanControl.DeviceGet(DeviceID);
+            }
+
         byte[] args = new byte[8];
         BitConverter.GetBytes((uint)DeviceID).CopyTo(args, 0);
         byte[] status = CallMethod(DSTS, args);
@@ -567,9 +575,13 @@ public class AsusACPI
         };
 
         int raw = Program.acpi.DeviceGet(endpoint);
-        int fan = raw & 0xFFFF;
-        if (fan > 120 || (fan == 0 && raw < 0)) fan = -1;
-        return fan;
+        // disable until we have a toggle
+        // int fan = raw & 0xFFFF;
+        // if (fan > 120 || (fan == 0 && raw < 0)) fan = -1;
+
+        // app\Gpu\GPUModeControl.cs > namespace GHelper.Gpu > class GPUModeControl > InitGPUMode ()
+        // checks if (gpuExists is null) gpuExists = Program.acpi.GetFan(AsusFan.GPU) >= 0;
+        return raw < 0 ? 0 : raw;
     }
 
     public bool IsMidFanSupported()

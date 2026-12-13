@@ -126,12 +126,13 @@ namespace GHelper.Fan
         {
             if (value < 0) return null;
 
-            if (value > GetFanMax(device) && value <= INADEQUATE_MAX) SetFanMax(device, value);
+            if ((value > 120 ? value / 100 : value) > GetFanMax(device) && (value > 120 ? value / 100 : value) <= INADEQUATE_MAX)
+                SetFanMax(device, value > 120 ? value / 100 : value);
 
             if (fanRpm)
-                return (value * 100).ToString() + "RPM";
+                return (value > 120 ? value : value * 100).ToString() + "RPM";
             else
-                return Math.Min(Math.Round((float)value / GetFanMax(device) * 100), 100).ToString() + "%"; // relatively to max RPM
+                return Math.Min(Math.Round((float)value / GetFanMax(device) * (value > 120 ? 1 : 100)), 100).ToString() + "%"; // relatively to max RPM
         }
 
         public void StartCalibration()

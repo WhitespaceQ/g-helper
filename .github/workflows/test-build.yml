@@ -20,8 +20,18 @@ jobs:
     - name: Publish
       run: |
         dotnet publish app/GHelper.sln --configuration Release --runtime win-x64 -p:PublishSingleFile=true --no-self-contained
+        $shortHash = git rev-parse --short HEAD
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($shortHash)) {
+          throw "Failed to resolve short commit hash."
+        }
+        $publishDir = "app/bin/x64/Release/net10.0-windows/win-x64/publish"
+        $exePath = "$publishDir/GHelper-$shortHash.exe"
+        Move-Item -Path "$publishDir/GHelper.exe" -Destination $exePath -Force -ErrorAction Stop
+        Add-Content -Path $env:GITHUB_ENV -Value "EXE_PATH=$exePath"
+        Add-Content -Path $env:GITHUB_ENV -Value "SHORT_HASH=$shortHash"
+
     - uses: actions/upload-artifact@v7
       with:
-        name: GHelper
-        path: app/bin/x64/Release/net10.0-windows/win-x64/publish/GHelper.exe
+        name: GHelper-${{ env.SHORT_HASH }}
+        path: ${{ env.EXE_PATH }}
         retention-days: 7
